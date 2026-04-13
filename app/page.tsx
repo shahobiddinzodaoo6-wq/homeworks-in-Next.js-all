@@ -1,65 +1,170 @@
+"use client"
+
+import { useAddImageMutation, useAddUserMutation, useCheckStatusMutation, useDeleteImageMutation, useDeleteTodosMutation, useEditUserMutation, useGetTodosQuery } from "@/api/todo";
+import { IData } from "@/types/todo";
+import { Button, Input, Modal } from "antd";
 import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+
 
 export default function Home() {
+
+  const { data, isLoading, error } = useGetTodosQuery(null);
+
+  const [deleteTodos] = useDeleteTodosMutation()
+  const [addUser] = useAddUserMutation()
+  const [editUser] = useEditUserMutation()
+  const [checkStatus] = useCheckStatusMutation()
+  const [addImage] = useAddImageMutation()
+  const [deletImage] = useDeleteImageMutation()
+  const [idx, setIdx] = useState<null | number>(null)
+  const { control, register, handleSubmit, setValue, reset } = useForm()
+
+
+  const [addModal, setAddmodal] = useState(false)
+  const [editModal, setEditmodal] = useState(false)
+
+
+  const onSubmit = async (value) => {
+    if (!idx) {
+      const formData = new FormData()
+      formData.append("Name", value.name)
+      formData.append("Description", value.description)
+      for (let i = 0; i < value.images.length; i++) {
+        formData.append("Images", value.images[i])
+      }
+      await addUser(formData)
+      setAddmodal(false)
+      reset()
+
+    } else {
+      await editUser({
+        id: idx,
+        name: value.name,
+        description: value.description,
+      })
+      setEditmodal(false)
+
+    }
+  }
+  const onImage = async (data: any) => {
+    const formData = new FormData()
+      for (let i = 0; i < data.images.length; i++) {
+        formData.append("Images", data.images[i])
+      }
+
+  }
+
+
+  const handleUser = (user: IData) => {
+    setValue("name", user.name),
+      setValue("description", user.description),
+      setIdx(user.id)
+  }
+
+
+  // if (isLoading) return <h1 className="text-center text-4xl mt-[100px]">Загрузка данных...</h1>;
+  // if (error) return <pre className="text-red-500 m-[100px]">Произошла ошибка запроса: {JSON.stringify(error, null, 2)}</pre>;
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <Button type="primary" onClick={() => setAddmodal(true)}>Add New User</Button>
+      <div className="flex m-[100px] flex-wrap gap-[30px]">
+        {
+          data?.data?.map((user: IData) => {
+            return (
+              <div key={user.id} className="w-[330px] h-[400px] rounded-[20px] border-[1px] border-gray-300 text-center">
+                {
+                  user?.images?.map((img) => {
+                    return <div key={img.id}>
+                      <img className="h-[200px] w-full" src={`http://37.27.29.18:8001/images/${img.imageName}`} alt="" />
+                      <div className="flex justify-center gap-[20px]">
+                        <Button>add</Button>
+                        <Button onClick={() => deletImage(img.id)} danger>del</Button>
+                      </div>
+                    </div>
+                  })
+                }
+
+                <h1 className="text-[20px] mt-[20px]">{user.name}</h1>
+                {
+                  user.isCompleted && (
+                    <h1 className="text-green-700">Active</h1>
+                  )
+                }
+                {
+                  !user.isCompleted && (
+                    <p className="text-red-500">Inactive</p>
+                  )
+                }
+                <h1>{user.description}</h1>
+                <div className="flex justify-center gap-[20px] mt-[20px]">
+                  <img onClick={() => deleteTodos(user.id)} src="/delete.svg" alt="" />
+                  <img onClick={() => {
+                    setEditmodal(true)
+                    handleUser(user)
+                  }} src="/edit.svg" alt="" />
+                  <Link href={`/info/${user.id}`}>
+                    <img src="/info.svg" alt="" />
+                  </Link>
+                  <input checked={user.isCompleted} onChange={() => checkStatus(user.id)} type="checkbox" />
+                </div>
+              </div>
+            )
+          })
+        }
+      </div>
+
+
+
+      <Modal
+        title="Add Modal"
+        closable={{ 'aria-label': 'Custom Close Button' }}
+        open={addModal}
+        onCancel={() => setAddmodal(false)}
+      >
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <Controller
+            name="name"
+            control={control}
+            render={({ field }) => <Input {...field} />}
+          />
+          <Controller
+            name="description"
+            control={control}
+            render={({ field }) => <Input {...field} />}
+          />
+          <input
+            type="file"
+            multiple
+            {...register("images")}
+          />
+          <button type="submit" >Save</button>
+        </form>
+      </Modal>
+
+
+      <Modal
+        title="Edit  Modal"
+        closable={{ 'aria-label': 'Custom Close Button' }}
+        open={editModal}
+        onCancel={() => setEditmodal(false)}
+      >
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <Controller
+            name="name"
+            control={control}
+            render={({ field }) => <Input {...field} />}
+          />
+          <Controller
+            name="description"
+            control={control}
+            render={({ field }) => <Input {...field} />}
+          />
+          <button type="submit" >Save</button>
+        </form>
+      </Modal>
+    </>
   );
 }
