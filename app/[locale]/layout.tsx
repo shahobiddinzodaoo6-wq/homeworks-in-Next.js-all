@@ -10,6 +10,7 @@ import {Link} from '../../i18n/routing';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
 import {useTranslations} from 'next-intl';
 
+
 export const metadata: Metadata = {
   title: "ArchStudio | Modern Architecture",
   description: "Premium Digital Aesthetics for Architecture",
@@ -116,3 +117,6 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     </>
   );
 }
+
+
+
